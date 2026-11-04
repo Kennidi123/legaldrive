@@ -1,4 +1,4 @@
-import { notFound } from 'next/navigation'
+import { notFound, permanentRedirect } from 'next/navigation'
 import { getPostBySlug, getAllPublishedPosts, getRelatedPosts } from '@/lib/payload-api'
 import { articleJsonLd, breadcrumbJsonLd, buildArticleMetadata, siteUrl } from '@/lib/seo'
 import { getPostCoverImage, getPostSquareCover, getPostMediumCover, getAuthorAvatar } from '@/lib/lexical'
@@ -67,11 +67,16 @@ function formatDate(date?: string | null) {
 export default async function ArticlePage({ params }: Props) {
   const { categoria, slug } = await params
 
-  const post = await getPostBySlug(slug, 2)
+  // strict: API fora → erro 5xx (o Google tenta de novo), nunca um 404 falso.
+  const post = await getPostBySlug(slug, 2, { strict: true })
   if (!post) notFound()
 
+  // Notícia existe, mas em outra categoria (ex.: categoria trocada no CMS):
+  // redireciona 308 para a URL canônica em vez de duplicar ou dar 404.
   const postCat = typeof post.category === 'object' ? post.category : null
-  if (postCat && postCat.slug !== categoria) notFound()
+  if (postCat && postCat.slug !== categoria) {
+    permanentRedirect(`/${postCat.slug}/${encodeURIComponent(post.slug)}`)
+  }
 
   let relatedDocs: any[] = []
   if (postCat) {

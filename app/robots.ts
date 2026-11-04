@@ -1,6 +1,5 @@
 import { MetadataRoute } from 'next'
-
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://legaldrivemultas.com.br'
+import { siteUrl } from '@/lib/seo'
 
 export default function robots(): MetadataRoute.Robots {
   return {
@@ -9,7 +8,11 @@ export default function robots(): MetadataRoute.Robots {
       allow: '/',
       disallow: ['/api/', '/_next/', '/admin', '/admin-login', '/busca'],
     },
-    sitemap: `${siteUrl}/sitemap.xml`,
-    host: siteUrl,
+    // Índice (o cadastrado no Search Console) + os dois sitemaps que ele lista.
+    sitemap: [
+      `${siteUrl}/sitemap_index.xml`,
+      `${siteUrl}/sitemap.xml`,
+      `${siteUrl}/news-sitemap.xml`,
+    ],
   }
 }

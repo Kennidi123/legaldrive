@@ -190,6 +190,24 @@ da coleção `Users` do Payload (que são os admins do CMS).
   / menu do usuário (só **Redefinir senha** + **Sair**) fica ao lado do "Painel CNH" no `Header`.
 - Admin: `app/(cms)/admin/users/` lista nome/email/whatsapp (NUNCA a senha) + `DeleteUserButton`.
 
+## SEO técnico — sitemaps, robots e 404 (NÃO quebrar)
+
+- `/sitemap_index.xml` (`app/sitemap_index.xml/route.ts`) — **índice cadastrado no Search
+  Console**; lista `/sitemap.xml` e `/news-sitemap.xml`.
+- `/sitemap.xml` (`app/sitemap.ts`) — home, categorias, notícias, vídeos e páginas fixas.
+- `/news-sitemap.xml` (`app/news-sitemap.xml/route.ts`) — Google Notícias: só notícias dos
+  **últimos 2 dias** (regra do Google). Vazio quando não há notícia recente é normal.
+- Helpers em `lib/sitemap-xml.ts` (`postAbsoluteUrl`, `xmlEscape`). `app/robots.ts` declara os 3.
+- **Endereço inexistente tem que dar 404 de verdade** (não soft 404):
+  - `/[categoria]` só renderiza categoria cadastrada no CMS; senão `notFound()`. **Nunca**
+    volte a montar página com conteúdo de exemplo para slug desconhecido (era isso que fazia
+    `/sitemap_index.xml` virar a matéria "Tudo sobre Sitemap_index.Xml...").
+  - Lookups de categoria/notícia usam `{ strict: true }`: API fora → erro 5xx (o Google tenta
+    de novo), nunca 404 falso. Notícia acessada na categoria errada → redirect 308 p/ a canônica.
+  - **Não crie `loading.tsx` em `app/(frontend)/` nem em `[categoria]`**: o Suspense faz o
+    streaming começar com status 200 antes do `notFound()`, e toda página inexistente volta a
+    responder 200.
+
 ## Banco de dados e schema (ARMADILHA IMPORTANTE)
 
 O backend usa postgres com `push: true`. **Mas `push` só roda em desenvolvimento.** Em

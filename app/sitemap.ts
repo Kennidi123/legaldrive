@@ -1,7 +1,7 @@
 import { MetadataRoute } from 'next'
 import { getAllPublishedPosts, getCategories, getVideos } from '@/lib/payload-api'
-
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://legaldrivemultas.com.br'
+import { siteUrl } from '@/lib/seo'
+import { categorySlugOf, postAbsoluteUrl } from '@/lib/sitemap-xml'
 
 /** Data mais recente de uma lista, ignorando valores inválidos. */
 function maisRecente(datas: (string | undefined | null)[]): Date | undefined {
@@ -37,19 +37,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const categorias: any[] = categoriesResult?.docs || []
     const videos: any[] = videosResult?.docs || []
 
-    const slugDaCategoria = (post: any): string | null => {
-      const cat = post?.category
-      if (cat && typeof cat === 'object' && typeof cat.slug === 'string') return cat.slug
-      return null
-    }
+    const slugDaCategoria = categorySlugOf
 
     // Só entram notícias que resolvem para uma URL real (/[categoria]/[slug]).
     // Sem categoria, o link cairia em 404 — pior para SEO do que ficar de fora.
     const rotasPosts: MetadataRoute.Sitemap = posts.flatMap((post) => {
-      const catSlug = slugDaCategoria(post)
-      if (!catSlug || !post?.slug) return []
+      const url = postAbsoluteUrl(post)
+      if (!url) return []
       return [{
-        url: `${siteUrl}/${catSlug}/${post.slug}`,
+        url,
         lastModified: maisRecente([post.updatedAt, post.publishedAt]),
         changeFrequency: 'weekly' as const,
         priority: 0.9,
@@ -60,7 +56,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       if (!cat?.slug) return []
       const daCategoria = posts.filter((p) => slugDaCategoria(p) === cat.slug)
       return [{
-        url: `${siteUrl}/${cat.slug}`,
+        url: `${siteUrl}/${encodeURIComponent(cat.slug)}`,
         lastModified: maisRecente(daCategoria.flatMap((p) => [p.updatedAt, p.publishedAt])),
         changeFrequency: 'daily' as const,
         priority: 0.8,

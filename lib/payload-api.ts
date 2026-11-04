@@ -10,22 +10,49 @@ function nowParam() {
   return encodeURIComponent(d.toISOString())
 }
 
-async function get<T>(path: string): Promise<T | null> {
+/** Sinaliza que o backend não respondeu (rede, timeout, 5xx, resposta não-JSON). */
+export class BackendUnavailableError extends Error {
+  constructor(path: string) {
+    super(`Backend indisponível: ${path}`)
+    this.name = 'BackendUnavailableError'
+  }
+}
+
+/**
+ * Busca estrita: lança BackendUnavailableError quando o backend falha.
+ * Usada onde é preciso distinguir "não existe" (→ 404) de "API fora" (→ 5xx):
+ * devolver 404 numa queda da API faria o Google desindexar páginas reais.
+ */
+async function getStrict<T>(path: string): Promise<T> {
+  let res: Response
   try {
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), 5000)
-    const res = await fetch(`${BASE}${path}`, {
+    res = await fetch(`${BASE}${path}`, {
       next: { revalidate: 60 },
       signal: controller.signal,
     })
     clearTimeout(timer)
-    if (!res.ok) return null
-    // Só tenta parsear quando a resposta é realmente JSON. Se o backend estiver
-    // fora (ou a URL apontar para algo que devolve HTML com status 200), evita o
-    // crash "Unexpected token '<' ... is not valid JSON" e cai no fallback.
-    const contentType = res.headers.get('content-type') || ''
-    if (!contentType.includes('application/json')) return null
+  } catch {
+    throw new BackendUnavailableError(path)
+  }
+  if (!res.ok) throw new BackendUnavailableError(path)
+  // Só tenta parsear quando a resposta é realmente JSON. Se o backend estiver
+  // fora (ou a URL apontar para algo que devolve HTML com status 200), evita o
+  // crash "Unexpected token '<' ... is not valid JSON".
+  const contentType = res.headers.get('content-type') || ''
+  if (!contentType.includes('application/json')) throw new BackendUnavailableError(path)
+  try {
     return (await res.json()) as T
+  } catch {
+    throw new BackendUnavailableError(path)
+  }
+}
+
+/** Busca tolerante: devolve null em qualquer falha (listas, sidebars, etc.). */
+async function get<T>(path: string): Promise<T | null> {
+  try {
+    return await getStrict<T>(path)
   } catch { return null }
 }
 
@@ -59,21 +86,27 @@ export async function getCategories(limit = 50) {
   return get<PayloadList>(`/api/categories?limit=${limit}&sort=name`)
 }
 
-export async function getCategoryBySlug(slug: string) {
-  const res = await get<PayloadList>(`/api/categories?where[slug][equals]=${encodeURIComponent(slug)}&limit=1`)
-  return res?.docs[0] ?? null
+/**
+ * Categoria pelo slug. null = não existe. Com { strict: true }, lança
+ * BackendUnavailableError se a API falhar (em vez de confundir com "não existe").
+ */
+export async function getCategoryBySlug(slug: string, opts: { strict?: boolean } = {}) {
+  const path = `/api/categories?where[slug][equals]=${encodeURIComponent(slug)}&limit=1`
+  const res = opts.strict ? await getStrict<PayloadList>(path) : await get<PayloadList>(path)
+  return res?.docs?.[0] ?? null
 }
 
 export async function getPostsByCategory(categorySlug: string, limit = 12) {
   return get<PayloadList>(`/api/posts?where[category.slug][equals]=${encodeURIComponent(categorySlug)}&where[status][equals]=published&where[publishedAt][less_than_equal]=${nowParam()}&depth=2&limit=${limit}&sort=-publishedAt`)
 }
 
-export async function getPostBySlug(slug: string, depth = 2) {
+export async function getPostBySlug(slug: string, depth = 2, opts: { strict?: boolean } = {}) {
   // Slugs com acento (ex.: "prorrogação") podem chegar em forma Unicode diferente
   // da que está no banco (NFC vs NFD), causando 404. Tentamos as variações.
   const variants = Array.from(new Set([slug, slug.normalize('NFC'), slug.normalize('NFD')]))
   for (const s of variants) {
-    const res = await get<PayloadList>(`/api/posts?where[slug][equals]=${encodeURIComponent(s)}&where[status][equals]=published&where[publishedAt][less_than_equal]=${nowParam()}&depth=${depth}&limit=1`)
+    const path = `/api/posts?where[slug][equals]=${encodeURIComponent(s)}&where[status][equals]=published&where[publishedAt][less_than_equal]=${nowParam()}&depth=${depth}&limit=1`
+    const res = opts.strict ? await getStrict<PayloadList>(path) : await get<PayloadList>(path)
     if (res?.docs?.[0]) return res.docs[0]
   }
   return null
@@ -81,6 +114,20 @@ export async function getPostBySlug(slug: string, depth = 2) {
 
 export async function getAllPublishedPosts(limit = 500) {
   return get<PayloadList>(`/api/posts?where[status][equals]=published&where[publishedAt][less_than_equal]=${nowParam()}&depth=1&limit=${limit}`)
+}
+
+/**
+ * Notícias publicadas a partir de `since` (para o sitemap do Google Notícias,
+ * que só aceita matérias dos últimos 2 dias). depth=1 traz a categoria (slug da URL).
+ */
+export async function getPostsPublishedSince(since: Date, limit = 1000) {
+  const desde = encodeURIComponent(since.toISOString())
+  return get<PayloadList>(
+    `/api/posts?where[status][equals]=published` +
+      `&where[publishedAt][greater_than_equal]=${desde}` +
+      `&where[publishedAt][less_than_equal]=${nowParam()}` +
+      `&depth=1&limit=${limit}&sort=-publishedAt`,
+  )
 }
 
 export async function getRelatedPosts(categorySlug: string, excludeId: string | number, limit = 3) {
