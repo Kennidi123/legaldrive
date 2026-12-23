@@ -141,6 +141,10 @@ A chave **não** dá acesso ao CMS: só lê a lista, envia imagens e cria **rasc
   a notícia como vai ficar, sem login, fora do Google e só leitura. O link (`previewUrl`) vai no
   WhatsApp da revisão. O código é um HMAC do id (`backend/lib/previewToken.ts`).
 
+- `POST /api/agent/posts/<id>/publish` — publica **um** rascunho, na hora (máx. 10 por dia). Exige
+  **outra chave**, `AGENT_PUBLISH_KEY`, que os agentes de IA não recebem: só o programa que lê a
+  resposta **"PUBLICAR <número>"** da equipe no WhatsApp usa. Não edita, não agenda e não apaga.
+
 **Nunca** dê ao agente um login do CMS: qualquer usuário do Payload pode publicar e apagar tudo.
 
 ## Fontes / links externos (múltiplos)
@@ -330,6 +334,7 @@ NEXT_PUBLIC_SITE_URL          # URL canônica p/ SEO
 NEXT_PUBLIC_WHATSAPP_CHANNEL  # link do WhatsApp (usado em botões/CTA)
 NEXT_PUBLIC_YOUTUBE_CHANNEL   # link do canal do YouTube
 AGENT_API_KEY                 # chave do agente de notícias (backend, mín. 32 caracteres)
+AGENT_PUBLISH_KEY             # chave que publica rascunho via WhatsApp (backend, mín. 32; diferente da anterior)
 RESET_POSTS                   # (temporária) 'true' apaga todos os posts no boot do backend
 ADMIN_UPSERT                  # (temporária) 'true' aplica a troca de login do admin no boot
 ADMIN_EMAIL                   # (temporária) novo e-mail do admin (usado com ADMIN_UPSERT)
