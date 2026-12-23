@@ -248,6 +248,12 @@ Soluções usadas neste projeto:
 - Evite campos `radio`/`select` em collections novas: viram **ENUM** no Postgres, que o
   push/ALTER tem dificuldade de criar. Prefira `type: 'text'`.
 
+- **Versões do Payload são fixas e iguais** (`payload` e todos os `@payloadcms/*` em
+  `backend/package.json`, sem `^`). Não atualize sem testar em modo produção contra um banco da
+  versão anterior: versões novas podem exigir colunas que não são criadas em produção (a 3.91
+  pede `users.reset_password_requested_at` e, sem ela, o **login do CMS para**). A partir da 3.92
+  é preciso Node 22, e o Dockerfile usa Node 20.
+
 Reset de notícias (sem terminal no Coolify): definir env `RESET_POSTS=true` no backend →
 redeploy (o `onInit` faz `TRUNCATE posts`) → **remover a variável** e redeployar de novo.
 
