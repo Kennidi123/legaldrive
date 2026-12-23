@@ -77,6 +77,10 @@ export default function EditPostPage() {
     title: '', slug: '', excerpt: '', status: 'draft' as 'draft' | 'published' | 'scheduled',
     featureLevel: 'normal', scheduledAt: '', category: '', author: '', coverImageUrl: '', coverImageMediumUrl: '', coverImageSquareUrl: '', youtubeId: '', readingTime: '',
   })
+  // Data em que a notícia foi ao ar (só quando já passou). Editar NÃO deve mudá-la,
+  // senão uma correção de texto faz a matéria antiga voltar ao topo como nova.
+  const [publishedAt, setPublishedAt] = useState<string | null>(null)
+  const [refreshDate, setRefreshDate] = useState(false)
   const [sources, setSources] = useState<SourceLink[]>([])
   const [sections, setSections] = useState<SectionValue[]>([])
 
@@ -97,6 +101,8 @@ export default function EditPostPage() {
       setAuthors(auths?.docs || [])
       if (post?.id) {
         const scheduled = post.status === 'published' && post.publishedAt && new Date(post.publishedAt).getTime() > Date.now()
+        const alreadyPublished = post.publishedAt && new Date(post.publishedAt).getTime() <= Date.now()
+        setPublishedAt(alreadyPublished ? post.publishedAt : null)
         setForm({
           title: post.title || '',
           slug: post.slug || '',
@@ -175,7 +181,7 @@ export default function EditPostPage() {
       body.sources = cleanSources(sources)
       body.externalLink = null
       if (form.readingTime) body.readingTime = Number(form.readingTime)
-      if (form.status === 'published') body.publishedAt = new Date().toISOString()
+      if (form.status === 'published' && (!publishedAt || refreshDate)) body.publishedAt = new Date().toISOString()
       if (form.status === 'scheduled') body.publishedAt = new Date(form.scheduledAt).toISOString()
 
       const res = await fetch(`${BACKEND}/api/posts/${id}`, {
@@ -269,10 +275,21 @@ export default function EditPostPage() {
                 <label className={lbl}>Status</label>
                 <select name="status" value={form.status} onChange={handleChange} className={inp}>
                   <option value="draft">📝 Rascunho</option>
-                  <option value="published">✅ Publicar agora</option>
+                  <option value="published">{publishedAt ? '✅ Publicado' : '✅ Publicar agora'}</option>
                   <option value="scheduled">🕒 Agendar</option>
                 </select>
               </div>
+              {form.status === 'published' && publishedAt && (
+                <div>
+                  <p className="font-sans text-xs text-[var(--on-surface-variant)]">
+                    Data de publicação: <strong>{new Date(publishedAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</strong>
+                  </p>
+                  <label className="mt-2 flex items-start gap-2 font-sans text-xs text-[var(--on-surface-variant)] cursor-pointer">
+                    <input type="checkbox" checked={refreshDate} onChange={e => setRefreshDate(e.target.checked)} className="mt-0.5" />
+                    Mudar para agora (a notícia volta ao topo do site)
+                  </label>
+                </div>
+              )}
               {form.status === 'scheduled' && (
                 <div>
                   <label className={lbl}>Publicar em (data e hora)</label>

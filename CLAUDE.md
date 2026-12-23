@@ -117,6 +117,28 @@ cai p/ a capa se vazia), `coverImageSquareUrl` (imagem **quadrada 1:1** opcional
 `featureLevel` (`normal`/`destaque`/`principal`), `publishedAt` (agendamento), `seo`,
 `views` (contador de visualizações — ver seção abaixo).
 
+**Leitura pública (`access.read` em `Posts.ts`):** sem login, a API só devolve notícias
+`published` com `publishedAt` no passado. Rascunhos e agendados exigem o JWT do CMS.
+
+**Data de publicação:** editar uma notícia que já foi ao ar **não** muda `publishedAt`. Para
+trazê-la ao topo, marque "Mudar para agora" na tela de edição.
+
+## API do agente de notícias (Hermes)
+
+Rotas para o agente automático, protegidas por `Authorization: Bearer <AGENT_API_KEY>`
+(`backend/lib/agentAuth.ts`). Sem a variável, ou com menos de 32 caracteres, respondem 503.
+A chave **não** dá acesso ao CMS: só lê a lista, envia imagens e cria **rascunhos**.
+
+- `GET /api/agent/posts` — categorias + notícias existentes (para não repetir pauta).
+- `POST /api/agent/images` — `{ dataBase64, name? }` (mín. 1000×560) → corta e grava em WebP nos
+  3 formatos e devolve os ids `{ cover, medium, square }`.
+- `POST /api/agent/posts` — cria a notícia **sempre como rascunho** (ignora `status`,
+  `publishedAt` e `featureLevel`). Texto em Markdown simples, convertido por
+  `backend/lib/markdownToLexical.ts`. Recusa notícia sem fonte, texto curto, categoria
+  inexistente ou slug repetido, e para com 20 rascunhos pendentes. Formato no topo da rota.
+
+**Nunca** dê ao agente um login do CMS: qualquer usuário do Payload pode publicar e apagar tudo.
+
 ## Fontes / links externos (múltiplos)
 
 A notícia pode ter **várias fontes** (links externos). Guardadas no campo `sources`
@@ -157,7 +179,8 @@ O admin pode **excluir** qualquer comentário.
   `likes`, `created_at`. Manipulada por SQL direto no pool (igual ao contador de views).
 - Rotas no backend (`backend/app/api/comments/`):
   - `GET /api/comments?postId=N` — lista os comentários de uma notícia (público).
-  - `GET /api/comments?all=1` — lista recentes de todas (com título do post; usado no painel).
+  - `GET /api/comments?all=1` — lista recentes de todas (com título do post e **e-mail** do autor;
+    usado no painel). **Só admin** (JWT do Payload) — sem login → 401.
   - `POST /api/comments` — cria comentário `{ postId, authorName, content }` (**público**,
     sem login). `content`/`authorName` são limitados em tamanho e tratados como texto puro.
   - `POST /api/comments/[id]/like` — incrementa `likes` (**público**, NÃO destrutivo, atômico).
@@ -296,6 +319,7 @@ NEXT_PUBLIC_FRONTEND_URL      # URL do site (usado no CORS do backend)
 NEXT_PUBLIC_SITE_URL          # URL canônica p/ SEO
 NEXT_PUBLIC_WHATSAPP_CHANNEL  # link do WhatsApp (usado em botões/CTA)
 NEXT_PUBLIC_YOUTUBE_CHANNEL   # link do canal do YouTube
+AGENT_API_KEY                 # chave do agente de notícias (backend, mín. 32 caracteres)
 RESET_POSTS                   # (temporária) 'true' apaga todos os posts no boot do backend
 ADMIN_UPSERT                  # (temporária) 'true' aplica a troca de login do admin no boot
 ADMIN_EMAIL                   # (temporária) novo e-mail do admin (usado com ADMIN_UPSERT)

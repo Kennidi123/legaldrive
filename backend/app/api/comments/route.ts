@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { corsHeaders, getPool } from '@/lib/apiHelpers'
+import { corsHeaders, getPayloadInstance, getPool } from '@/lib/apiHelpers'
 import { getSiteUserId } from '@/lib/siteAuth'
 
 export const dynamic = 'force-dynamic'
@@ -11,8 +11,9 @@ export async function OPTIONS() {
 /**
  * Lista comentários.
  * - ?postId=N → comentários de uma notícia (uso público, no site).
- * - ?all=1    → comentários recentes de todas as notícias (uso no painel).
- * Leitura pública (os comentários já são públicos no site).
+ *   Leitura pública (os comentários já são públicos no site).
+ * - ?all=1    → comentários recentes de todas as notícias. SOMENTE ADMIN (JWT do
+ *   Payload), porque inclui o e-mail de quem comentou.
  */
 export async function GET(req: NextRequest) {
   try {
@@ -21,6 +22,10 @@ export async function GET(req: NextRequest) {
 
     const url = new URL(req.url)
     if (url.searchParams.get('all') === '1') {
+      const payload = await getPayloadInstance()
+      const { user } = await payload.auth({ headers: req.headers })
+      if (!user) return NextResponse.json({ error: 'Não autorizado' }, { status: 401, headers: corsHeaders })
+
       const res = await pool.query(
         `SELECT c.id, c.author_name, c.content, c.likes, c.created_at, c.post_id,
                 p.title AS post_title, p.slug AS post_slug,

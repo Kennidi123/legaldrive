@@ -78,7 +78,19 @@ export const Posts: CollectionConfig = {
     defaultColumns: ['title', 'category', 'status', 'publishedAt', 'featureLevel'],
     description: 'Artigos, notícias e matérias do portal.',
   },
-  access: { read: () => true },
+  access: {
+    // Público só lê o que já está no ar. Rascunhos e agendados exigem login do CMS —
+    // o filtro que existe no site não protege quem chama a API diretamente.
+    read: ({ req: { user } }) => {
+      if (user) return true
+      return {
+        and: [
+          { status: { equals: 'published' } },
+          { publishedAt: { less_than_equal: new Date().toISOString() } },
+        ],
+      }
+    },
+  },
   fields: [
     // ── Sidebar ───────────────────────────────────────────
     {
