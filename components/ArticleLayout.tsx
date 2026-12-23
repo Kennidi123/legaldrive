@@ -10,8 +10,8 @@ import Comments from './Comments'
 export type { RelatedItem }
 
 interface ArticleLayoutProps {
-  /** ID da notícia (para o sistema de comentários) */
-  postId: string | number
+  /** ID da notícia (comentários). Sem ele (prévia de rascunho), oculta comentários e compartilhamento. */
+  postId?: string | number
   /** Rótulo da editoria (ex.: "Fiscalização e Radar") */
   label: string
   title: string
@@ -184,10 +184,14 @@ export default function ArticleLayout({
               </div>
             )}
 
-            <ShareButtons url={shareUrl} title={shareTitle} variant="bottom" />
+            {postId != null && (
+              <>
+                <ShareButtons url={shareUrl} title={shareTitle} variant="bottom" />
 
-            {/* Comentários (sistema real, sem login) */}
-            <Comments postId={postId} />
+                {/* Comentários (sistema real, sem login) */}
+                <Comments postId={postId} />
+              </>
+            )}
           </footer>
         </article>
 

@@ -137,6 +137,10 @@ A chave **não** dá acesso ao CMS: só lê a lista, envia imagens e cria **rasc
   `backend/lib/markdownToLexical.ts`. Recusa notícia sem fonte, texto curto, categoria
   inexistente ou slug repetido, e para com 20 rascunhos pendentes. Formato no topo da rota.
 
+- `GET /api/agent/preview/<id>?t=<código>` — rascunho para a página **`/previa/<id>?t=…`** do site:
+  a notícia como vai ficar, sem login, fora do Google e só leitura. O link (`previewUrl`) vai no
+  WhatsApp da revisão. O código é um HMAC do id (`backend/lib/previewToken.ts`).
+
 **Nunca** dê ao agente um login do CMS: qualquer usuário do Payload pode publicar e apagar tudo.
 
 ## Fontes / links externos (múltiplos)

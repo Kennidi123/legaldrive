@@ -112,6 +112,18 @@ export async function getPostBySlug(slug: string, depth = 2, opts: { strict?: bo
   return null
 }
 
+/** Rascunho para /previa/<id>. Sem cache: a revisão precisa ver a última versão. null = link inválido. */
+export async function getPreviewPost(id: string, token: string) {
+  const path = `/api/agent/preview/${encodeURIComponent(id)}`
+  const res = await fetch(`${BASE}${path}?t=${encodeURIComponent(token)}`, {
+    cache: 'no-store',
+    signal: AbortSignal.timeout(8000),
+  }).catch(() => null)
+  if (res?.status === 404) return null
+  if (!res?.ok) throw new BackendUnavailableError(path)
+  return res.json()
+}
+
 export async function getAllPublishedPosts(limit = 500) {
   return get<PayloadList>(`/api/posts?where[status][equals]=published&where[publishedAt][less_than_equal]=${nowParam()}&depth=1&limit=${limit}`)
 }

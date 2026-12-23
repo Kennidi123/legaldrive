@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { checkAgentKey } from '@/lib/agentAuth'
 import { getPayloadInstance, getPool } from '@/lib/apiHelpers'
 import { cleanUrl, markdownToLexical } from '@/lib/markdownToLexical'
+import { previewToken } from '@/lib/previewToken'
 
 export const dynamic = 'force-dynamic'
 
@@ -157,7 +158,10 @@ export async function POST(req: NextRequest) {
 
     const site = (process.env.NEXT_PUBLIC_FRONTEND_URL || '').replace(/\/$/, '')
     return NextResponse.json(
-      { id: doc.id, status: doc.status, slug: doc.slug, editUrl: `${site}/admin/posts/${doc.id}` },
+      {
+        id: doc.id, status: doc.status, slug: doc.slug, editUrl: `${site}/admin/posts/${doc.id}`,
+        previewUrl: `${site}/previa/${doc.id}?t=${previewToken(doc.id)}`,
+      },
       { status: 201 },
     )
   } catch (err) {
