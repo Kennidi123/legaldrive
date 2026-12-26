@@ -143,7 +143,9 @@ A chave **não** dá acesso ao CMS: só lê a lista, envia imagens e cria **rasc
 
 - `POST /api/agent/posts/<id>/publish` — publica **um** rascunho, na hora (máx. 10 por dia). Exige
   **outra chave**, `AGENT_PUBLISH_KEY`, que os agentes de IA não recebem: só o programa que lê a
-  resposta **"PUBLICAR <número>"** da equipe no WhatsApp usa. Não edita, não agenda e não apaga.
+  resposta **PUBLICAR** da equipe no WhatsApp usa (sem número, vale a última prévia enviada). A
+  mensagem pode escolher categoria e destaque (`PUBLICAR radar destaque` → `{ category, featureLevel }`).
+  Não edita texto, não agenda e não apaga.
 
 **Nunca** dê ao agente um login do CMS: qualquer usuário do Payload pode publicar e apagar tudo.
 
