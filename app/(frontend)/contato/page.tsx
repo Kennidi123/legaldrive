@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import Image from 'next/image'
-import { buildMetadata } from '@/lib/seo'
+import { buildMetadata, organizationJsonLd, serializeJsonLd } from '@/lib/seo'
+import { servicePath } from '@/lib/services'
 
 export const metadata = buildMetadata({
   title: 'Análise Gratuita do Seu Caso',
@@ -65,6 +66,7 @@ export default function ContatoPage() {
 
   return (
     <main className="w-full bg-[var(--primary-container)] text-[var(--on-background)]">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(organizationJsonLd()) }} />
       {/* ============ HERO ============ */}
       <section className="relative overflow-hidden py-24 lg:py-32 bg-[var(--primary-container)]">
         <div className="absolute inset-0 opacity-30">
@@ -125,17 +127,18 @@ export default function ContatoPage() {
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter">
             {[
-              { icon: P.doc, title: 'Defesa de CNH', text: 'Estratégias técnicas para reverter processos de suspensão e cassação do direito de dirigir.' },
-              { icon: P.speed, title: 'Multas de Radar', text: 'Análise de conformidade técnica de radares e sinalização para anulação de infrações.' },
-              { icon: P.shield, title: 'Bafômetro', text: 'Assessoria jurídica especializada para infrações do Art. 165 e 165-A do CTB.' },
+              { icon: P.doc, title: 'Defesa de CNH', slug: 'defesa-de-cnh', text: 'Estratégias técnicas para reverter processos de suspensão e cassação do direito de dirigir.' },
+              { icon: P.speed, title: 'Multas de Radar', slug: 'recurso-de-multas', text: 'Análise de conformidade técnica de radares e sinalização para anulação de infrações.' },
+              { icon: P.shield, title: 'Bafômetro', slug: 'bafometro', text: 'Assessoria jurídica especializada para infrações do Art. 165 e 165-A do CTB.' },
             ].map((s) => (
-              <div key={s.title} className="bg-[var(--surface-container-low)] p-8 border border-[var(--outline-variant)] hover:border-[var(--secondary)] transition-colors group rounded-lg">
+              <Link key={s.title} href={servicePath(s.slug)} className="block bg-[var(--surface-container-low)] p-8 border border-[var(--outline-variant)] hover:border-[var(--secondary)] transition-colors group rounded-lg">
                 <span className="text-[var(--secondary)] mb-4 block group-hover:scale-110 transition-transform w-fit">
                   <Icon d={s.icon} className="w-10 h-10" />
                 </span>
                 <h3 className="font-display text-2xl font-semibold text-[var(--primary)] mb-3">{s.title}</h3>
                 <p className="text-[var(--on-surface-variant)]">{s.text}</p>
-              </div>
+                <span className="inline-block mt-4 font-mono text-xs uppercase tracking-widest text-[var(--secondary)]">Saiba mais →</span>
+              </Link>
             ))}
           </div>
         </div>

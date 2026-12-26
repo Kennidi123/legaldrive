@@ -1,6 +1,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
-import { buildMetadata } from '@/lib/seo'
+import { buildMetadata, organizationJsonLd, serializeJsonLd } from '@/lib/seo'
+import { servicePath } from '@/lib/services'
 import WhatsAppBanner from '@/components/WhatsAppBanner'
 
 export const metadata = buildMetadata({
@@ -19,21 +20,25 @@ const stats = [
 const services = [
   {
     title: 'Defesa de CNH',
+    slug: 'defesa-de-cnh',
     desc: 'Estratégias técnicas para reverter processos de suspensão e cassação do direito de dirigir.',
     icon: 'M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z',
   },
   {
     title: 'Anulação de Multas',
+    slug: 'recurso-de-multas',
     desc: 'Análise de conformidade técnica de radares e sinalização para anulação de infrações.',
     icon: 'M13 10V3L4 14h7v7l9-11h-7z',
   },
   {
     title: 'Bafômetro',
+    slug: 'bafometro',
     desc: 'Assessoria jurídica especializada para infrações do Art. 165 e 165-A do CTB.',
     icon: 'M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3',
   },
   {
     title: 'Gestão de Frotas',
+    slug: 'gestao-de-frotas',
     desc: 'Redução de custos com multas e gestão inteligente de pontos para empresas de transporte.',
     icon: 'M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0z M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1M5 17a2 2 0 104 0m-4 0a2 2 0 114 0m6 0a2 2 0 104 0m-4 0a2 2 0 114 0',
   },
@@ -42,6 +47,7 @@ const services = [
 export default function SobrePage() {
   return (
     <main>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(organizationJsonLd()) }} />
       <section className="bg-[var(--primary-container)] border-b border-[var(--outline-variant)]">
         <div className="max-w-content mx-auto px-4 md:px-16 py-24 grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
           <div>
@@ -108,13 +114,14 @@ export default function SobrePage() {
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {services.map((svc) => (
-            <div key={svc.title} className="card-base p-8 group">
+            <Link key={svc.title} href={servicePath(svc.slug)} className="card-base p-8 group block">
               <svg className="w-8 h-8 text-[var(--secondary)] mb-4 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d={svc.icon} />
               </svg>
               <h3 className="font-display text-xl font-bold text-[var(--primary)] mb-3">{svc.title}</h3>
               <p className="text-[var(--on-surface-variant)] text-sm leading-relaxed">{svc.desc}</p>
-            </div>
+              <span className="inline-block mt-4 font-mono text-xs uppercase tracking-widest text-[var(--secondary)]">Saiba mais →</span>
+            </Link>
           ))}
         </div>
       </section>

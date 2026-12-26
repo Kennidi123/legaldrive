@@ -229,6 +229,10 @@ da coleção `Users` do Payload (que são os admins do CMS).
 - `/news-sitemap.xml` (`app/news-sitemap.xml/route.ts`) — Google Notícias: só notícias dos
   **últimos 2 dias** (regra do Google). Vazio quando não há notícia recente é normal.
 - Helpers em `lib/sitemap-xml.ts` (`postAbsoluteUrl`, `xmlEscape`). `app/robots.ts` declara os 3.
+- `/servicos/<slug>` — páginas de serviço. Textos, rodapé, cards e sitemap saem todos de
+  `lib/services.ts` (informativo, **sem promessa de resultado**: Provimento 205/2021 da OAB).
+- Dados estruturados em `lib/seo.ts`; sempre imprima com `serializeJsonLd`. `FAQPage` sai sozinho das
+  perguntas em H3 sob "Perguntas frequentes" (`lib/faq.ts`).
 - **Endereço inexistente tem que dar 404 de verdade** (não soft 404):
   - `/[categoria]` só renderiza categoria cadastrada no CMS; senão `notFound()`. **Nunca**
     volte a montar página com conteúdo de exemplo para slug desconhecido (era isso que fazia

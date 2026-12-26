@@ -1,15 +1,11 @@
 import Link from 'next/link'
 import Image from 'next/image'
+import { SERVICES, servicePath } from '@/lib/services'
 
 const columns = [
   {
     title: 'Serviços',
-    links: [
-      { label: 'Recurso de Multas', href: '/contato' },
-      { label: 'Defesa CNH', href: '/contato' },
-      { label: 'Gestão de Frotas', href: '/contato' },
-      { label: 'Consultoria Legal', href: '/contato' },
-    ],
+    links: SERVICES.map((s) => ({ label: s.name, href: servicePath(s.slug) })),
   },
   {
     title: 'Legal',
@@ -96,7 +92,7 @@ export default function Footer() {
                 </svg>
               </a>
               <a
-                href="https://www.instagram.com/legaldrive_/"
+                href="https://www.instagram.com/legaldrivemultas/"
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Instagram"
@@ -151,7 +147,7 @@ export default function Footer() {
 
         <div className="border-t border-[var(--outline-variant)] pt-6 flex flex-col md:flex-row items-center justify-between gap-4">
           <p className="font-mono text-[10px] text-[var(--outline)] uppercase tracking-wider">
-            © 2024 Legal Drive Inteligência Jurídica. Todos os direitos reservados.
+            © {new Date().getFullYear()} Legal Drive Inteligência Jurídica. Todos os direitos reservados.
           </p>
           <p className="font-mono text-[10px] text-[var(--outline)] uppercase tracking-wider">
             CNPJ 58.389.187/0001-47

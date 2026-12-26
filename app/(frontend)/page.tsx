@@ -3,7 +3,7 @@ import Image from 'next/image'
 import type { Metadata } from 'next'
 import { getLatestPosts, getMainFeatured, getVideos, getPostsByCategory } from '@/lib/payload-api'
 import { getPostCoverImage, getPostMediumCover, normalizeMediaUrl } from '@/lib/lexical'
-import { buildMetadata, organizationJsonLd, websiteJsonLd } from '@/lib/seo'
+import { buildMetadata, organizationJsonLd, websiteJsonLd, serializeJsonLd } from '@/lib/seo'
 import VideoEmbed from '@/components/VideoEmbed'
 import CoverImage from '@/components/CoverImage'
 
@@ -178,8 +178,8 @@ export default async function HomePage() {
 
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd()) }} />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd()) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(organizationJsonLd()) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(websiteJsonLd()) }} />
       <main className="bg-[var(--primary-container)] text-[var(--primary-fixed)]">
       <div className="max-w-content mx-auto px-4 md:px-16 py-16">
         {/* ============ HERO BENTO ============ */}

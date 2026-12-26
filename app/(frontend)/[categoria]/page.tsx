@@ -4,7 +4,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getCategories, getCategoryBySlug, getPostsByCategory, getLatestPosts } from '@/lib/payload-api'
 import { getPostCoverImage, getPostMediumCover, getPostSquareCover } from '@/lib/lexical'
-import { buildMetadata, collectionPageJsonLd, siteUrl } from '@/lib/seo'
+import { buildMetadata, collectionPageJsonLd, siteUrl, serializeJsonLd } from '@/lib/seo'
 import ArticleSidebar, { type RelatedItem } from '@/components/ArticleSidebar'
 import TrafficLawsSection from '@/components/TrafficLawsSection'
 
@@ -109,7 +109,7 @@ export default async function CategoryPage({ params }: Props) {
 
   return (
     <main className="bg-[var(--primary-container)] text-[var(--on-surface)]">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(collectionLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(collectionLd) }} />
       <div className="max-w-content mx-auto px-4 md:px-16 pt-6 pb-12 md:pb-16">
         {/* Título acessível (não exibido) — a página começa pelo destaque */}
         <h1 className="sr-only">{category.name}</h1>

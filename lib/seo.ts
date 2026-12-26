@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { servicePath, type Service } from './services'
 
 /* ============================================================
    Configuração central de SEO — Legal Drive
@@ -66,7 +67,8 @@ export function buildMetadata({
   const ogImage = toAbsoluteUrl(image) || defaultOgImage
 
   return {
-    title: fullTitle,
+    // absolute: o nome do site já está aqui; sem isso o layout o repetiria ("… | Legal Drive | Legal Drive").
+    title: { absolute: fullTitle },
     description: metaDesc,
     metadataBase: new URL(siteUrl),
     keywords: keywords && keywords.length ? keywords : DEFAULT_KEYWORDS,
@@ -130,7 +132,8 @@ export function buildArticleMetadata({
   const ogImage = toAbsoluteUrl(image) || defaultOgImage
 
   return {
-    title: fullTitle,
+    // absolute: o nome do site já está aqui; sem isso o layout o repetiria ("… | Legal Drive | Legal Drive").
+    title: { absolute: fullTitle },
     description: metaDesc,
     metadataBase: new URL(siteUrl),
     keywords: tags && tags.length ? tags.map((t) => t.replace(/^#/, '')) : DEFAULT_KEYWORDS,
@@ -144,7 +147,8 @@ export function buildArticleMetadata({
       siteName,
       type: 'article',
       locale: 'pt_BR',
-      images: [{ url: ogImage, width: 1200, height: 630, alt: headline }],
+      // As capas têm tamanhos variados: só declara medidas da imagem padrão.
+      images: [ogImage === defaultOgImage ? { url: ogImage, width: 1200, height: 630, alt: headline } : { url: ogImage, alt: headline }],
       publishedTime: publishedAt || undefined,
       modifiedTime: updatedAt || undefined,
       authors: authorName ? [authorName] : undefined,
@@ -247,6 +251,19 @@ function publisherNode() {
   }
 }
 
+/** Fundadora, como aparece em /sobre e /contato (mesmo @id em todas as páginas). */
+export function founderNode() {
+  return {
+    '@type': 'Person',
+    '@id': `${siteUrl}/#erika-chagas`,
+    name: 'Erika Chagas',
+    jobTitle: 'Founder & CEO',
+    image: `${siteUrl}/erikachagas.jpg`,
+    url: `${siteUrl}/sobre`,
+    worksFor: { '@id': `${siteUrl}/#organization` },
+  }
+}
+
 export type ArticleAuthor = {
   name?: string | null
   role?: string | null
@@ -304,7 +321,7 @@ export function articleJsonLd({
 
   const people = (authors || [])
     .filter((a) => a?.name && a.name.trim() && !GENERIC_AUTHORS.test(a.name.trim()))
-    .map((a) => ({
+    .map((a) => (/^erika chagas$/i.test(a.name!.trim()) ? { ...founderNode(), jobTitle: a.role || 'Founder & CEO' } : {
       '@type': 'Person' as const,
       name: a.name!.trim(),
       jobTitle: a.role || undefined,
@@ -346,17 +363,62 @@ export function breadcrumbJsonLd(items: { name: string; url: string }[]) {
   }
 }
 
-/** Identidade da organização — usado na home para o Knowledge Graph do Google. */
+/** Identidade da organização (home, sobre e contato) para o Knowledge Graph do Google. Dados iguais aos do rodapé. */
 export function organizationJsonLd() {
   return compact({
     '@context': 'https://schema.org',
     ...publisherNode(),
     description: siteDescription,
+    legalName: 'Legal Drive Inteligência Jurídica',
+    taxID: '58.389.187/0001-47',
+    telephone: '+55 11 99398-2259',
+    email: 'contato@legaldrivemultas.com.br',
+    address: {
+      '@type': 'PostalAddress',
+      streetAddress: 'Avenida Ordem e Progresso, 157, sala 1104, Barra Funda',
+      addressLocality: 'São Paulo',
+      addressRegion: 'SP',
+      postalCode: '01141-030',
+      addressCountry: 'BR',
+    },
+    founder: founderNode(),
     sameAs: [
       process.env.NEXT_PUBLIC_YOUTUBE_CHANNEL,
-      process.env.NEXT_PUBLIC_WHATSAPP_CHANNEL,
+      'https://www.instagram.com/legaldrivemultas/',
     ].filter(Boolean),
   })
+}
+
+/** Página de serviço. */
+export function serviceJsonLd(service: Service) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Service',
+    name: service.title,
+    description: service.description,
+    serviceType: service.name,
+    url: `${siteUrl}${servicePath(service.slug)}`,
+    areaServed: { '@type': 'Country', name: 'Brasil' },
+    provider: { ...publisherNode() },
+  }
+}
+
+/** FAQPage — só com perguntas e respostas visíveis na página (ver lib/faq.ts). */
+export function faqJsonLd(items: { question: string; answer: string }[]) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: items.map((i) => ({
+      '@type': 'Question',
+      name: i.question,
+      acceptedAnswer: { '@type': 'Answer', text: i.answer },
+    })),
+  }
+}
+
+/** JSON para <script type="application/ld+json">: escapa "<" para um texto não fechar a tag. */
+export function serializeJsonLd(data: unknown): string {
+  return JSON.stringify(data).replace(/</g, '\\u003c')
 }
 
 /**

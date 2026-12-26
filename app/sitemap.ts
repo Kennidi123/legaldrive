@@ -1,6 +1,7 @@
 import { MetadataRoute } from 'next'
 import { getAllPublishedPosts, getCategories, getVideos } from '@/lib/payload-api'
 import { siteUrl } from '@/lib/seo'
+import { SERVICES, servicePath } from '@/lib/services'
 import { categorySlugOf, postAbsoluteUrl } from '@/lib/sitemap-xml'
 
 /** Data mais recente de uma lista, ignorando valores inválidos. */
@@ -18,6 +19,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const paginasFixas: MetadataRoute.Sitemap = [
     { url: `${siteUrl}/sobre`, changeFrequency: 'monthly', priority: 0.7 },
     { url: `${siteUrl}/contato`, changeFrequency: 'monthly', priority: 0.7 },
+    ...SERVICES.map((s) => ({ url: `${siteUrl}${servicePath(s.slug)}`, changeFrequency: 'monthly' as const, priority: 0.7 })),
     { url: `${siteUrl}/compliance`, changeFrequency: 'yearly', priority: 0.3 },
     { url: `${siteUrl}/politica-de-privacidade`, changeFrequency: 'yearly', priority: 0.3 },
     { url: `${siteUrl}/termos-de-uso`, changeFrequency: 'yearly', priority: 0.3 },
